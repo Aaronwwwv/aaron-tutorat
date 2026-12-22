@@ -5,7 +5,6 @@ const links = [
   { href: '/tarifs', label: 'Tarifs' },
   { href: '/stage-intensif', label: 'Stage intensif' },
   { href: '/reserver', label: 'Réserver' },
-  { href: '/connexion', label: 'Mon espace' },
 ]
 
 export function Footer() {

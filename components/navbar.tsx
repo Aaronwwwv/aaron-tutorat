@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { GlassButton } from '@/components/site/glass-button'
 import { cn } from '@/lib/utils'
 
 const links = [
@@ -66,7 +65,6 @@ export function Navbar() {
               </Link>
             )
           })}
-          <GlassButton href="/connexion" className="glass-sm">Mon espace</GlassButton>
         </div>
 
         <button
@@ -97,7 +95,6 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
-          <GlassButton href="/connexion" className="mt-2">Mon espace</GlassButton>
         </div>
       </div>
     </header>
