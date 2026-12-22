@@ -1,14 +1,12 @@
 'use client'
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { listUnavailable, saveUnavailable, type Slot as Row } from '@/lib/actions'
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 
 const START_HOUR = 8
 const END_HOUR = 22
 const SLOT_COUNT = (END_HOUR - START_HOUR) * 2 // 28 demi-heures
 const DAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
-
-type Row = { id: string; starts_at: string; ends_at: string }
 
 function getMonday(d: Date): Date {
   const date = new Date(d)
@@ -41,6 +39,7 @@ function formatWeekRange(weekStart: Date): string {
 export default function AdminAgendaPage() {
   const [weekStart, setWeekStart] = useState(() => getMonday(new Date()))
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [, force] = useState(0)
   const coverRef = useRef<Map<string, Row>>(new Map())
   const paintRef = useRef<null | { mode: 'block' | 'free' }>(null)
@@ -55,15 +54,10 @@ export default function AdminAgendaPage() {
 
   const fetchWeek = useCallback(async () => {
     setLoading(true)
-    const supabase = createClient()
     const weekEnd = new Date(weekStart)
     weekEnd.setDate(weekEnd.getDate() + 7)
-    const { data } = await supabase
-      .from('availabilities')
-      .select('id, starts_at, ends_at')
-      .eq('is_available', false)
-      .gte('starts_at', weekStart.toISOString())
-      .lt('starts_at', weekEnd.toISOString())
+    const data = await listUnavailable(weekStart.toISOString(), weekEnd.toISOString()).catch(() => null)
+    setFailed(!data)
 
     const map = new Map<string, Row>()
     for (const row of data ?? []) {
@@ -136,18 +130,9 @@ export default function AdminAgendaPage() {
   pendingDeletes.current = new Set()
   pendingInserts.current = []
   if (!dels.length && !ins.length) return
-  const supabase = createClient()
-  if (dels.length) {
-    const { error } = await supabase.from('availabilities').delete().in('id', dels)
-    if (error) console.error('[agenda admin] erreur delete:', error.message)
-  }
-  if (ins.length) {
-    const { error } = await supabase.from('availabilities').insert(
-      ins.map((r) => ({ ...r, is_available: false })),
-    )
-    if (error) console.error('[agenda admin] erreur insert:', error.message)
-  }
+  const saved = await saveUnavailable(dels, ins).then(() => true, () => false)
   await fetchWeek()
+  if (!saved) setFailed(true)
 }
 
   useEffect(() => {
@@ -200,6 +185,8 @@ export default function AdminAgendaPage() {
         <span className="flex items-center gap-2"><span className="h-3 w-6 rounded bg-gold/80" /> Disponible</span>
         <span className="flex items-center gap-2"><span className="h-3 w-6 rounded bg-muted" /> Indisponible</span>
       </div>
+
+      {failed && <p className="mt-4 text-sm text-destructive">L’agenda n’a pas pu être chargé ou enregistré. Actualisez la page.</p>}
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card">
         {loading ? (

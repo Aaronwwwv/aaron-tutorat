@@ -15,7 +15,7 @@ Le site est en ligne sur https://aaron-tutorat.vercel.app
 
 ## Technique
 
-Next.js 16, React 19, Tailwind 4, Supabase et Brevo, hébergé sur Vercel.
+Next.js 16, React 19, Tailwind 4, Neon et Brevo, hébergé sur Vercel.
 
 ## Le lancer
 
@@ -25,4 +25,4 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Il faut remplir `.env.local` avant de lancer.
+Il faut remplir `.env.local` avant de lancer, puis créer les tables avec `db/schema.sql`.

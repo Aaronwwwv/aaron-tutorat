@@ -1,7 +1,6 @@
 'use client'
 import { GlassButton } from '@/components/site/glass-button'
 import { useState, useEffect } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
 import { Lock, Loader2 } from 'lucide-react'
 import { ScrollReveal } from '@/components/scroll-reveal'
 
@@ -9,11 +8,6 @@ export default function InvitationPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [token, setToken] = useState<string | null>(null)
-
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  )
 
   useEffect(() => {
     const url = new URL(window.location.href)
@@ -37,8 +31,8 @@ export default function InvitationPage() {
       setLoading(false)
       return
     }
-    if (password.length < 6) {
-      setError('Le mot de passe doit faire au moins 6 caractères.')
+    if (password.length < 8) {
+      setError('Le mot de passe doit faire au moins 8 caractères.')
       setLoading(false)
       return
     }
@@ -48,27 +42,18 @@ export default function InvitationPage() {
       return
     }
 
-    // 1. Valide le token d'invitation → crée la session de l'élève
-    const { error: otpError } = await supabase.auth.verifyOtp({
-      token_hash: token,
-      type: 'invite',
+    const res = await fetch('/api/auth/accept', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, password }),
     })
-    if (otpError) {
-      setError(otpError.message)
+    if (!res.ok) {
+      const payload = await res.json().catch(() => null)
+      setError(payload?.error ?? 'Le compte n’a pas pu être créé.')
       setLoading(false)
       return
     }
 
-    // 2. Définit le mot de passe choisi
-    const { error: updateError } = await supabase.auth.updateUser({ password })
-    if (updateError) {
-      setError(updateError.message)
-      setLoading(false)
-      return
-    }
-
-    // 3. Déconnecte et renvoie vers la connexion
-    await supabase.auth.signOut()
     window.location.href = '/connexion?invite=ok'
   }
 
@@ -97,7 +82,7 @@ export default function InvitationPage() {
                 name="password"
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 className="form-input"
                 placeholder="••••••••"
               />
@@ -108,7 +93,7 @@ export default function InvitationPage() {
                 name="confirm"
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 className="form-input"
                 placeholder="••••••••"
               />

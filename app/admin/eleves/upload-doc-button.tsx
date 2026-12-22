@@ -1,42 +1,37 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { uploadDocument } from '@/lib/actions'
 import { Upload, Loader2, Check } from 'lucide-react'
 
-export function UploadDocButton({ studentId, studentName }: { studentId: string; studentName: string }) {
+export function UploadDocButton({ studentId }: { studentId: string }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle')
   const inputRef = useRef<HTMLInputElement>(null)
-  const supabase = createClient()
+  const [error, setError] = useState<string | null>(null)
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
     setStatus('loading')
+    setError(null)
 
-    // Upload to Supabase Storage
-    const path = `${studentId}/${Date.now()}_${file.name}`
-    const { data: uploaded, error } = await supabase.storage
-      .from('documents')
-      .upload(path, file)
-
-    if (error || !uploaded) { setStatus('idle'); return }
-
-    const { data: { publicUrl } } = supabase.storage.from('documents').getPublicUrl(path)
-
-    // Save record in documents table
-    await supabase.from('documents').insert({
-      student_id: studentId,
-      title: file.name.replace(/\.[^/.]+$/, ''),
-      file_url: publicUrl,
-    })
+    const form = new FormData()
+    form.set('file', file)
+    form.set('studentId', studentId)
+    const result = await uploadDocument(form).catch(() => ({ error: 'L’envoi a échoué.' }))
+    e.target.value = ''
+    if (result.error) {
+      setError(result.error)
+      setStatus('idle')
+      return
+    }
 
     setStatus('done')
     setTimeout(() => setStatus('idle'), 3000)
   }
 
   return (
-    <>
+    <div className="text-right">
       <input ref={inputRef} type="file" accept=".pdf" className="hidden" onChange={handleFile} />
       <button
         onClick={() => inputRef.current?.click()}
@@ -48,6 +43,7 @@ export function UploadDocButton({ studentId, studentName }: { studentId: string;
         {status === 'idle' && <Upload className="h-3 w-3" />}
         {status === 'done' ? 'Envoyé' : 'Envoyer un doc'}
       </button>
-    </>
+      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+    </div>
   )
 }

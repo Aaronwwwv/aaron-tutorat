@@ -1,17 +1,13 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { query } from '@/lib/db'
+import { requireProfile } from '@/lib/session'
 import { FileText, Download } from 'lucide-react'
 
 export default async function DocumentsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/connexion')
-
-  const { data: docs } = await supabase
-    .from('documents')
-    .select('*')
-    .eq('student_id', user.id)
-    .order('created_at', { ascending: false })
+  const profile = await requireProfile()
+  const docs = await query<{ id: string; title: string; created_at: Date }>(
+    'select id, title, created_at from documents where student_id = $1 order by created_at desc',
+    [profile.id],
+  )
 
   return (
     <div className="max-w-3xl">
@@ -19,7 +15,7 @@ export default async function DocumentsPage() {
       <p className="mt-2 text-sm text-muted-foreground">Polycopiés et exercices partagés par Aaron.</p>
 
       <section className="mt-10">
-        {!docs?.length ? (
+        {!docs.length ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card py-16 text-center">
             <FileText className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">Aucun document pour l'instant.</p>
@@ -33,12 +29,12 @@ export default async function DocumentsPage() {
                   <div>
                     <p className="text-sm font-medium text-foreground">{doc.title}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {new Date(doc.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                      {doc.created_at.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' })}
                     </p>
                   </div>
                 </div>
                 <a
-                  href={doc.file_url}
+                  href={`/api/documents/${doc.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 rounded-full border border-gold/40 px-4 py-1.5 text-xs text-gold transition-all hover:bg-gold hover:text-gold-foreground"

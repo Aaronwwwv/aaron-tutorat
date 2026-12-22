@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { requireProfile } from '@/lib/session'
 import { LogOut, CalendarDays, BookOpen, FileText } from 'lucide-react'
 
 const navLinks = [
@@ -11,15 +10,7 @@ const navLinks = [
 ]
 
 export default async function EspaceLayout({ children }: { children: ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/connexion')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name, email')
-    .eq('id', user.id)
-    .single()
+  const profile = await requireProfile()
 
   return (
     <div className="flex min-h-screen">
@@ -45,7 +36,7 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
         </nav>
 
         <div className="border-t border-border p-4">
-          <p className="px-3 text-xs text-muted-foreground truncate">{profile?.full_name ?? profile?.email}</p>
+          <p className="px-3 text-xs text-muted-foreground truncate">{profile.full_name ?? profile.email}</p>
           <form action="/api/auth/signout" method="POST">
             <button
               type="submit"

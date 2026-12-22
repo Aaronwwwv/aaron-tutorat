@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { requireAdminPage } from '@/lib/session'
 import { LogOut, CalendarDays, Users, LayoutDashboard } from 'lucide-react'
 
 const navLinks = [
@@ -11,17 +10,7 @@ const navLinks = [
 ]
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/connexion')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, full_name')
-    .eq('id', user.id)
-    .single()
-
-  if (profile?.role !== 'admin') redirect('/espace')
+  const profile = await requireAdminPage()
 
   return (
     <div className="flex min-h-screen">
@@ -46,7 +35,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         </nav>
 
         <div className="border-t border-border p-4">
-          <p className="px-3 text-xs text-muted-foreground">{profile?.full_name ?? 'Aaron'}</p>
+          <p className="px-3 text-xs text-muted-foreground">{profile.full_name ?? 'Aaron'}</p>
           <form action="/api/auth/signout" method="POST">
             <button
               type="submit"

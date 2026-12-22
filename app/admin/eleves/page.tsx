@@ -1,15 +1,17 @@
-import { createClient } from '@/lib/supabase/server'
+import { query } from '@/lib/db'
+import { requireAdminPage } from '@/lib/session'
 import { UploadDocButton } from './upload-doc-button'
 import { InviteStudentButton } from './invite-student-button'
 import { Users } from 'lucide-react'
 
 export default async function ElevesPage() {
-  const supabase = await createClient()
-  const { data: students } = await supabase
-    .from('profiles')
-    .select('*, bookings(count), documents(count)')
-    .eq('role', 'student')
-    .order('full_name')
+  await requireAdminPage()
+  const students = await query<{ id: string; email: string; full_name: string | null; bookings: number; documents: number }>(
+    `select p.id, p.email, p.full_name,
+       (select count(*)::int from bookings b where b.student_id = p.id) as bookings,
+       (select count(*)::int from documents d where d.student_id = p.id) as documents
+     from profiles p where p.role = 'student' order by p.full_name`,
+  )
 
   return (
     <div className="max-w-4xl">
@@ -24,7 +26,7 @@ export default async function ElevesPage() {
       </div>
 
       <section className="mt-10">
-        {!students?.length ? (
+        {!students.length ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card py-16 text-center">
             <Users className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">Aucun élève pour l'instant.</p>
@@ -38,11 +40,11 @@ export default async function ElevesPage() {
                     <p className="font-medium text-foreground">{s.full_name ?? 'Sans nom'}</p>
                     <p className="mt-0.5 text-sm text-muted-foreground">{s.email}</p>
                     <div className="mt-3 flex gap-4 text-xs text-muted-foreground">
-                      <span>{s.bookings?.[0]?.count ?? 0} séance(s)</span>
-                      <span>{s.documents?.[0]?.count ?? 0} document(s)</span>
+                      <span>{s.bookings} séance(s)</span>
+                      <span>{s.documents} document(s)</span>
                     </div>
                   </div>
-                  <UploadDocButton studentId={s.id} studentName={s.full_name ?? s.email} />
+                  <UploadDocButton studentId={s.id} />
                 </div>
               </li>
             ))}

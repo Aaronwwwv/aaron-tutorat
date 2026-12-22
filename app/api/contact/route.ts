@@ -1,12 +1,5 @@
 import { NextResponse } from 'next/server'
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
+import { escapeHtml } from '@/lib/utils'
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null)

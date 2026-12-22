@@ -1,17 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { requestSlot } from '@/lib/actions'
 import { Loader2 } from 'lucide-react'
 
-export function BookSlotButton({ slotId, studentId }: { slotId: string; studentId: string }) {
+export function BookSlotButton({ slotId }: { slotId: string }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle')
 
   async function handleClick() {
     setStatus('loading')
-    const supabase = createClient()
-    await supabase.from('bookings').insert({ availability_id: slotId, student_id: studentId, status: 'pending' })
-    setStatus('done')
+    await requestSlot(slotId).then(() => setStatus('done'), () => setStatus('idle'))
   }
 
   if (status === 'done') return <span className="text-xs text-gold">Demande envoyée ✓</span>

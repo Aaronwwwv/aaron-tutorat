@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { listUnavailable } from '@/lib/actions'
 import { ChevronLeft, ChevronRight, Loader2, MessageCircle } from 'lucide-react'
 
 const AARON_PHONE = process.env.NEXT_PUBLIC_WHATSAPP_PHONE ?? ''
@@ -56,6 +56,7 @@ export default function AgendaPage() {
   const [weekStart, setWeekStart] = useState(() => getMonday(new Date()))
   const [unavailable, setUnavailable] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStart)
@@ -65,18 +66,13 @@ export default function AgendaPage() {
 
   const fetchWeek = useCallback(async () => {
     setLoading(true)
-    const supabase = createClient()
     const weekEnd = new Date(weekStart)
     weekEnd.setDate(weekEnd.getDate() + 7)
-    const { data } = await supabase
-      .from('availabilities')
-      .select('starts_at, ends_at')
-      .eq('is_available', false)
-      .gte('starts_at', weekStart.toISOString())
-      .lt('starts_at', weekEnd.toISOString())
+    const data = await listUnavailable(weekStart.toISOString(), weekEnd.toISOString()).catch(() => null)
+    if (!data) { setFailed(true); return }
 
     const set = new Set<string>()
-    for (const row of data ?? []) {
+    for (const row of data) {
       const rs = new Date(row.starts_at).getTime()
       const re = new Date(row.ends_at).getTime()
       for (let di = 0; di < 7; di++) {
@@ -125,7 +121,9 @@ export default function AgendaPage() {
       </div>
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card">
-        {loading ? (
+        {failed ? (
+          <p className="py-20 text-center text-sm text-destructive">L’agenda n’a pas pu être chargé. Actualisez la page.</p>
+        ) : loading ? (
           <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Chargement…
           </div>
