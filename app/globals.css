@@ -1,0 +1,406 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  color-scheme: dark;
+  /* near-black base */
+  --background: oklch(0.145 0.002 265);
+  --foreground: oklch(0.965 0.008 85);
+
+  --card: oklch(0.185 0.003 265);
+  --card-foreground: oklch(0.965 0.008 85);
+
+  --popover: oklch(0.185 0.003 265);
+  --popover-foreground: oklch(0.965 0.008 85);
+
+  /* gold as primary accent */
+  --primary: oklch(0.78 0.11 85);
+  --primary-foreground: oklch(0.16 0.01 85);
+
+  --secondary: oklch(0.24 0.004 265);
+  --secondary-foreground: oklch(0.965 0.008 85);
+
+  --muted: oklch(0.24 0.004 265);
+  --muted-foreground: oklch(0.7 0.008 85);
+
+  --accent: oklch(0.24 0.006 85);
+  --accent-foreground: oklch(0.965 0.008 85);
+
+  /* explicit gold token */
+  --gold: oklch(0.78 0.11 85);
+  --gold-foreground: oklch(0.16 0.01 85);
+
+  --destructive: oklch(0.62 0.2 25);
+
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.78 0.11 85);
+
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'liga' 1, 'calt' 1;
+  }
+}
+
+@layer utilities {
+  /* Scroll reveal: no transition while hidden, so each pass starts clean */
+  .reveal {
+    opacity: 0;
+    transform: translateY(48px) scale(0.98);
+  }
+  .reveal.is-above {
+    transform: translateY(-48px) scale(0.98);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal.is-above {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+
+  /* Scene: --s is the width of the render, --hz the height of the table edge in it */
+  .scene {
+    --p: 0;
+    --dim: 0;
+    --horizon: 57svh;
+    --s: max(100vw, 162svh);
+    --ratio: 0.75;
+    --hz: 0.6246;
+    --lift: 0.9svh;
+    --word: min(86vw, calc(var(--s) * 0.475));
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+    z-index: -10;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    background: var(--background);
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .scene {
+      --horizon: 61svh;
+      --s: max(100vw, 64lvh);
+      --ratio: 1.7778;
+      --hz: 0.6406;
+      --lift: 3.4svh;
+      --word: 88vw;
+    }
+  }
+  .scene-plane {
+    position: absolute;
+    max-width: none;
+    width: var(--s);
+    height: calc(var(--s) * var(--ratio));
+    top: calc(var(--horizon) - var(--hz) * var(--ratio) * var(--s));
+    left: calc(50vw - var(--s) / 2);
+  }
+  .scene-back {
+    transform: translate3d(0, calc(var(--p) * 2svh), 0) scale(1.03);
+  }
+  .scene-front {
+    transform: translate3d(0, calc(var(--p) * -4svh), 0);
+  }
+  .scene-word {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--horizon);
+    font-family: var(--font-serif);
+    font-weight: 700;
+    line-height: 0.9;
+    text-align: center;
+    white-space: nowrap;
+    opacity: calc(1 - var(--dim) * 1.5);
+    /* the baseline sits just above the table edge, so the letters stay readable */
+    transform: translate3d(0, calc(-100% - var(--lift) + var(--p) * 9svh), 0);
+  }
+  .scene-rise {
+    animation: word-rise 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .scene-rise span {
+    display: block;
+    font-size: calc(var(--word) / var(--em));
+    /* room for descenders: background-clip cuts at the box */
+    padding-bottom: 0.25em;
+    margin-bottom: -0.25em;
+    color: transparent;
+    background: linear-gradient(180deg, oklch(0.99 0.006 85) 20%, oklch(0.87 0.07 85) 90%);
+    background-clip: text;
+    -webkit-background-clip: text;
+  }
+  .scene-floor {
+    position: absolute;
+    inset: calc(var(--horizon) + 6svh) 0 0;
+    background: linear-gradient(180deg, transparent, oklch(0.145 0.002 265 / 62%) 60%);
+    /* lighter on the button side: the glass needs something behind it to bend */
+    -webkit-mask-image: linear-gradient(90deg, black 45%, rgb(0 0 0 / 35%) 75%);
+    mask-image: linear-gradient(90deg, black 45%, rgb(0 0 0 / 35%) 75%);
+  }
+  .scene-dim {
+    position: absolute;
+    inset: 0;
+    background: var(--background);
+    opacity: calc(var(--dim) * 0.7);
+  }
+  .scene-shade {
+    position: absolute;
+    inset: 0;
+    background: black;
+    opacity: var(--shade, 0);
+  }
+  /* solid behind the menu (64px), then fades out below it */
+  .scene-veil {
+    z-index: 40;
+    -webkit-mask-image: linear-gradient(180deg, black 76px, rgb(0 0 0 / 55%) 104px, transparent 150px);
+    mask-image: linear-gradient(180deg, black 76px, rgb(0 0 0 / 55%) 104px, transparent 150px);
+  }
+  .page-start {
+    padding-top: 72svh;
+  }
+
+  /* Liquid glass (glass-menu skill): clear, no blur, no border. The lens and the
+     relief are built in lib/glass-lens.ts. Never add a backdrop-filter, a blend
+     mode, an opacity or overflow: hidden on .glass: the lens would stop working. */
+  .glass {
+    --rx: 0deg;
+    --ry: 0deg;
+    --mx: 50%;
+    --sheen: 0;
+    --level: 0;
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    min-height: 56px;
+    padding: 0 2rem;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--foreground);
+    cursor: pointer;
+    /* A warm glow around it, which the lens bends into the rim so the edge shows even
+       on black. The background matches the glow at the edge: no step inside the rim. */
+    background: oklch(0.78 0.11 85 / 7%);
+    box-shadow: 0 5px 30px oklch(0.78 0.11 85 / 17%);
+    transform: perspective(520px) rotateX(var(--rx)) rotateY(var(--ry));
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), scale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .glass-bend {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .glass-relief,
+  .glass-liquid {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .glass-liquid {
+    z-index: 0;
+  }
+  .glass-relief {
+    z-index: 1;
+  }
+  /* light spot that follows the cursor along the rim */
+  .glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    opacity: var(--sheen);
+    transition: opacity 0.5s ease;
+    background:
+      radial-gradient(70px 26px at var(--mx) 0%, rgb(255 255 255 / 55%), transparent 70%),
+      radial-gradient(120px 40px at var(--mx) 100%, rgb(255 255 255 / 12%), transparent 70%);
+  }
+  .glass-label {
+    grid-area: 1 / 1;
+    position: relative;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    align-self: stretch;
+    text-shadow: 0 0 10px var(--background), 0 0 4px var(--background), 0 0 2px var(--background);
+  }
+  /* two copies of the label: light above the liquid, dark inside it */
+  .glass-label-dry {
+    clip-path: inset(-1rem -2rem calc(var(--level) * 100%) -2rem);
+  }
+  .glass-label-wet {
+    z-index: 4;
+    color: var(--gold-foreground);
+    text-shadow: none;
+    clip-path: inset(calc((1 - var(--level)) * 100%) -2rem 0 -2rem);
+  }
+  .glass-sm {
+    min-height: 44px;
+    padding: 0 1.3rem;
+    font-size: 0.875rem;
+  }
+  .glass:active {
+    scale: 0.96;
+  }
+  .glass:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 4px;
+  }
+  .glass:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* results, kept quiet: a thin frosted strip that fades at both ends */
+  .facts-band {
+    background: oklch(0.2 0.004 265 / 42%);
+    backdrop-filter: blur(16px);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
+  }
+  @media (max-width: 767px) {
+    .facts-band {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  .gold-thread {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    fill: none;
+    stroke: var(--gold);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .gold-thread-halo {
+    fill: var(--gold);
+    stroke: none;
+    opacity: 0.22;
+  }
+  .gold-thread-core {
+    fill: oklch(0.96 0.06 90);
+    stroke: none;
+  }
+
+  /* colour under the band while the page is stretched past its end */
+  .footer-band {
+    box-shadow: 0 118px 0 oklch(0.12 0.002 265 / 88%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene-rise {
+      animation: none;
+    }
+    .glass {
+      transition: none;
+    }
+  }
+
+  .gold-divider {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--gold) 50%,
+      transparent
+    );
+  }
+
+  .text-gold {
+    color: var(--gold);
+  }
+
+  .form-input {
+    width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--input);
+    background-color: color-mix(in oklch, var(--background) 60%, transparent);
+    padding: 0.65rem 0.85rem;
+    font-size: 0.9rem;
+    color: var(--foreground);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    outline: none;
+  }
+  .form-input::placeholder {
+    color: var(--muted-foreground);
+  }
+  .form-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--gold) 18%, transparent);
+  }
+  .form-input option {
+    background-color: var(--card);
+    color: var(--foreground);
+  }
+}
+
+@keyframes word-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
