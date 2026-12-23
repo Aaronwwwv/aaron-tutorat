@@ -25,4 +25,4 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Il faut remplir `.env.local` avant de lancer, puis créer les tables avec `db/schema.sql`.
+Il faut remplir `.env.local` avant de lancer, puis créer les tables avec `node --env-file=.env.local scripts/create-tables.mjs`.

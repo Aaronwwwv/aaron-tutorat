@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     `insert into invitations (token_hash, email, full_name, expires_at) values ($1, $2, $3, now() + interval '24 hours')`,
     [hashToken(token), email, full_name || null],
   )
-  const inviteUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/invitation#token=${token}`
+  const inviteUrl = new URL(`/invitation#token=${token}`, request.url).href
 
   const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
