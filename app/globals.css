@@ -261,6 +261,27 @@
     border-top-color: transparent;
     background: repeating-linear-gradient(135deg, oklch(1 0 0 / 15%) 0 1px, transparent 1px 7px) oklch(0.17 0.003 265 / 80%);
   }
+  .slot[data-state='lesson'] {
+    overflow: hidden;
+    padding: 0 0.5rem;
+    border-top-color: transparent;
+    background: oklch(0.78 0.11 85);
+    color: var(--gold-foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .slot[data-first] {
+    border-top-color: var(--background);
+  }
+  @media (max-width: 640px) {
+    .slot[data-state='lesson'] {
+      padding: 0 0.2rem;
+      font-size: 0.6875rem;
+    }
+  }
   .slot[data-state='short'] {
     background: oklch(0.78 0.11 85 / 9%);
   }
@@ -277,6 +298,9 @@
   @media (hover: hover) {
     .week-paint .slot:hover {
       background-color: oklch(0.78 0.11 85 / 50%);
+    }
+    .week-paint .slot[data-state='lesson']:hover {
+      background-color: oklch(0.86 0.1 88);
     }
     .week-paint .slot[data-state='busy']:hover {
       background-color: oklch(0.32 0.01 85);

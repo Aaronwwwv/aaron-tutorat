@@ -2,8 +2,9 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2, UserPlus, X } from 'lucide-react'
+import { Loader2, UserPlus } from 'lucide-react'
 import { GlassButton } from '@/components/site/glass-button'
+import { Sheet } from '@/components/space/sheet'
 
 export function InviteStudentButton() {
   const router = useRouter()
@@ -38,23 +39,7 @@ export function InviteStudentButton() {
         <UserPlus className="h-4 w-4" /> Inviter un élève
       </GlassButton>
 
-      <dialog
-        ref={sheet}
-        className="sheet"
-        aria-labelledby="invite-title"
-        onMouseDown={(e) => e.target === e.currentTarget && sheet.current?.close()}
-      >
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="invite-title" className="font-serif text-3xl text-foreground">Inviter un élève</h2>
-          <button
-            type="button"
-            onClick={() => sheet.current?.close()}
-            aria-label="Fermer"
-            className="-mr-3 flex h-11 w-11 items-center justify-center rounded-full text-foreground/80 transition-colors hover:text-gold"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+      <Sheet ref={sheet} title="Inviter un élève">
         <form onSubmit={onSubmit} className="mt-6 space-y-5">
           <label className="block">
             <span className="mb-2 block text-sm text-foreground/80">Nom complet</span>
@@ -74,7 +59,7 @@ export function InviteStudentButton() {
             {status === 'loading' ? <><Loader2 className="h-4 w-4 animate-spin" /> Envoi…</> : 'Envoyer l’invitation'}
           </GlassButton>
         </form>
-      </dialog>
+      </Sheet>
     </>
   )
 }

@@ -57,13 +57,15 @@ export default function AgendaPage() {
           Choisissez l’heure de début d’une séance de 1 h 30. WhatsApp s’ouvre avec le message déjà écrit, puis Aaron confirme.
         </p>
       </WeekHeader>
-      <Legend
-        items={[
-          { state: 'free', label: 'Disponible' },
-          { state: 'short', label: 'Trop court pour 1 h 30' },
-          { state: 'busy', label: 'Indisponible' },
-        ]}
-      />
+      <div className="mt-8">
+        <Legend
+          items={[
+            { state: 'free', label: 'Disponible' },
+            { state: 'short', label: 'Trop court pour 1 h 30' },
+            { state: 'busy', label: 'Indisponible' },
+          ]}
+        />
+      </div>
       {failed ? (
         <p role="alert" className="mt-10 min-h-[40svh] text-destructive">L’agenda n’a pas pu être chargé. Actualisez la page.</p>
       ) : (

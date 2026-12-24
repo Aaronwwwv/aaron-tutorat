@@ -31,9 +31,9 @@ export function WeekHeader({ weekStart, onChange, children }: {
   )
 }
 
-export function Legend({ items }: { items: { state: 'free' | 'short' | 'busy'; label: string }[] }) {
+export function Legend({ items }: { items: { state: 'free' | 'short' | 'busy' | 'lesson'; label: string }[] }) {
   return (
-    <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-foreground/80">
+    <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-foreground/80">
       {items.map((i) => (
         <li key={i.state} className="flex items-center gap-2.5">
           <span className="w-7 overflow-hidden rounded" aria-hidden="true">

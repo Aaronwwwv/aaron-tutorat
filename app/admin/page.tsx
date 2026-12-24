@@ -5,14 +5,14 @@ import { plural } from '@/lib/utils'
 
 export default async function AdminHomePage() {
   await requireAdminPage()
-  const [n] = await query<{ students: number; documents: number; hours: number }>(
+  const [n] = await query<{ students: number; documents: number; lessons: number }>(
     `select (select count(*)::int from profiles where role = 'student') as students,
        (select count(*)::int from documents) as documents,
-       (select coalesce(sum(extract(epoch from ends_at - starts_at)) / 3600, 0)::float from availabilities
-        where not is_available and starts_at >= now() and starts_at < now() + interval '7 days') as hours`,
+       (select count(distinct a.id)::int from availabilities a join bookings b on b.availability_id = a.id and b.status = 'confirmed'
+        where a.ends_at >= now() and a.starts_at < now() + interval '7 days') as lessons`,
   )
   const rows = [
-    { title: 'Agenda', href: '/admin/agenda', fact: `${n.hours.toLocaleString('fr-FR')} h bloquées sur les 7 prochains jours` },
+    { title: 'Agenda', href: '/admin/agenda', fact: `${plural(n.lessons, 'séance')} sur les 7 prochains jours` },
     { title: 'Élèves', href: '/admin/eleves', fact: `${plural(n.students, 'élève')}, ${plural(n.documents, 'document')}` },
   ]
 

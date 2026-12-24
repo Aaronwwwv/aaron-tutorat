@@ -8,7 +8,7 @@ export default async function ElevesPage() {
   await requireAdminPage()
   const students = await query<{ id: string; email: string; full_name: string | null; bookings: number; documents: number }>(
     `select p.id, p.email, p.full_name,
-       (select count(*)::int from bookings b where b.student_id = p.id) as bookings,
+       (select count(*)::int from bookings b where b.student_id = p.id and b.status = 'confirmed') as bookings,
        (select count(*)::int from documents d where d.student_id = p.id) as documents
      from profiles p where p.role = 'student' order by p.full_name`,
   )
