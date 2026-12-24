@@ -18,11 +18,12 @@ type Props = {
   type?: 'button' | 'submit'
   disabled?: boolean
   onClick?: () => void
+  label?: string // for a button that only shows an icon
 }
 
 // Clear glass that bends the page behind it. A liquid rises slowly while the
 // cursor rests on it, leans with the cursor, and fills it on click.
-export function GlassButton({ children, className, href, type = 'button', disabled, onClick }: Props) {
+export function GlassButton({ children, className, href, type = 'button', disabled, onClick, label }: Props) {
   const router = useRouter()
   const root = useRef<HTMLElement | null>(null)
   const bend = useRef<HTMLElement | null>(null)
@@ -151,6 +152,7 @@ export function GlassButton({ children, className, href, type = 'button', disabl
 
   const shared = {
     className: cn('glass', className),
+    'aria-label': label,
     onPointerEnter: (e: PointerEvent<HTMLElement>) => {
       if (e.pointerType === 'mouse' && !disabled) run(HOVER_LEVEL, 1.5)
     },

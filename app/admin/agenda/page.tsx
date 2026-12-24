@@ -1,44 +1,14 @@
 'use client'
+
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { Legend, WeekGrid, WeekHeader } from '@/components/space/week'
 import { listUnavailable, saveUnavailable, type Slot as Row } from '@/lib/actions'
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
-
-const START_HOUR = 8
-const END_HOUR = 22
-const SLOT_COUNT = (END_HOUR - START_HOUR) * 2 // 28 demi-heures
-const DAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
-
-function getMonday(d: Date): Date {
-  const date = new Date(d)
-  const day = date.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-  date.setDate(date.getDate() + diff)
-  date.setHours(0, 0, 0, 0)
-  return date
-}
-function slotStart(day: Date, slot: number): Date {
-  const d = new Date(day)
-  d.setHours(START_HOUR + Math.floor(slot / 2), (slot % 2) * 30, 0, 0)
-  return d
-}
-function slotKey(day: Date, slot: number): string {
-  return `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}-${slot}`
-}
-function formatSlot(slot: number): string {
-  const h = START_HOUR + Math.floor(slot / 2)
-  const m = (slot % 2) * 30
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-}
-function formatWeekRange(weekStart: Date): string {
-  const weekEnd = new Date(weekStart)
-  weekEnd.setDate(weekEnd.getDate() + 6)
-  const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }
-  return `${weekStart.toLocaleDateString('fr-FR', opts)} au ${weekEnd.toLocaleDateString('fr-FR', opts)}`
-}
+import { SLOT_COUNT, addDays, formatDay, formatSlot, getMonday, slotKey, slotStart, weekDays } from '@/lib/week'
 
 export default function AdminAgendaPage() {
   const [weekStart, setWeekStart] = useState(() => getMonday(new Date()))
-  const [loading, setLoading] = useState(true)
+  const [ready, setReady] = useState(false)
+  const [busy, setBusy] = useState(true)
   const [failed, setFailed] = useState(false)
   const [, force] = useState(0)
   const coverRef = useRef<Map<string, Row>>(new Map())
@@ -46,17 +16,12 @@ export default function AdminAgendaPage() {
   const pendingDeletes = useRef<Set<string>>(new Set())
   const pendingInserts = useRef<{ starts_at: string; ends_at: string }[]>([])
 
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(weekStart)
-    d.setDate(d.getDate() + i)
-    return d
-  })
+  const painted = useRef(false) // the click that ends a mouse stroke must not count twice
+  const days = weekDays(weekStart)
 
   const fetchWeek = useCallback(async () => {
-    setLoading(true)
-    const weekEnd = new Date(weekStart)
-    weekEnd.setDate(weekEnd.getDate() + 7)
-    const data = await listUnavailable(weekStart.toISOString(), weekEnd.toISOString()).catch(() => null)
+    setBusy(true)
+    const data = await listUnavailable(weekStart.toISOString(), addDays(weekStart, 7).toISOString()).catch(() => null)
     setFailed(!data)
 
     const map = new Map<string, Row>()
@@ -71,7 +36,8 @@ export default function AdminAgendaPage() {
       }
     }
     coverRef.current = map
-    setLoading(false)
+    setBusy(false)
+    setReady(true)
     force((x) => x + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekStart])
@@ -125,15 +91,27 @@ export default function AdminAgendaPage() {
   }
 
   async function commit() {
-  const dels = [...pendingDeletes.current]
-  const ins = [...pendingInserts.current]
-  pendingDeletes.current = new Set()
-  pendingInserts.current = []
-  if (!dels.length && !ins.length) return
-  const saved = await saveUnavailable(dels, ins).then(() => true, () => false)
-  await fetchWeek()
-  if (!saved) setFailed(true)
-}
+    const dels = [...pendingDeletes.current]
+    const ins = [...pendingInserts.current]
+    pendingDeletes.current = new Set()
+    pendingInserts.current = []
+    if (!dels.length && !ins.length) return
+    setBusy(true)
+    const saved = await saveUnavailable(dels, ins).then(() => true, () => false)
+    await fetchWeek()
+    if (!saved) setFailed(true)
+  }
+
+  function toggleCell(day: Date, slot: number) {
+    applyCell(day, slot, coverRef.current.has(slotKey(day, slot)) ? 'free' : 'block')
+    commit()
+  }
+  function toggleDay(day: Date) {
+    const slots = Array.from({ length: SLOT_COUNT }, (_, s) => s)
+    const mode = slots.every((s) => coverRef.current.has(slotKey(day, s))) ? 'free' : 'block'
+    for (const s of slots) applyCell(day, s, mode)
+    commit()
+  }
 
   useEffect(() => {
     const move = (e: PointerEvent) => {
@@ -159,86 +137,59 @@ export default function AdminAgendaPage() {
   }, [weekStart])
 
   return (
-    <div className="max-w-6xl">
-      <h1 className="font-serif text-3xl text-foreground">Agenda</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Maintenez et glissez sur les cases pour griser (ou libérer) plusieurs créneaux de 30 min d'un coup.
-      </p>
+    <>
+      <WeekHeader weekStart={weekStart} onChange={setWeekStart} />
+      <Legend items={[{ state: 'free', label: 'Disponible' }, { state: 'busy', label: 'Bloqué' }]} />
+      {failed && <p role="alert" className="mt-4 text-sm text-destructive">L’agenda n’a pas pu être chargé ou enregistré. Actualisez la page.</p>}
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <button
-          onClick={() => { const p = new Date(weekStart); p.setDate(p.getDate() - 7); setWeekStart(p) }}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm text-muted-foreground transition-colors hover:border-gold/40 hover:text-foreground"
-        >
-          <ChevronLeft className="h-4 w-4" /> Semaine préc.
-        </button>
-        <p className="font-serif text-lg text-foreground capitalize">{formatWeekRange(weekStart)}</p>
-        <button
-          onClick={() => { const n = new Date(weekStart); n.setDate(n.getDate() + 7); setWeekStart(n) }}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm text-muted-foreground transition-colors hover:border-gold/40 hover:text-foreground"
-        >
-          Semaine suiv. <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      <div className="mt-6 flex flex-wrap gap-4 text-xs text-muted-foreground">
-        <span className="flex items-center gap-2"><span className="h-3 w-6 rounded bg-gold/80" /> Disponible</span>
-        <span className="flex items-center gap-2"><span className="h-3 w-6 rounded bg-muted" /> Indisponible</span>
-      </div>
-
-      {failed && <p className="mt-4 text-sm text-destructive">L’agenda n’a pas pu être chargé ou enregistré. Actualisez la page.</p>}
-
-      <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card">
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Chargement…
-          </div>
-        ) : (
-          <div className="min-w-[640px] select-none">
-            <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-border">
-              <div className="p-2" />
-              {days.map((d, i) => (
-                <div key={i} className="border-l border-border p-2 text-center">
-                  <p className="text-xs font-medium text-muted-foreground">{DAY_LABELS[i]}</p>
-                  <p className="mt-0.5 text-sm text-foreground">{d.getDate()}</p>
-                </div>
-              ))}
-            </div>
-            {Array.from({ length: SLOT_COUNT }, (_, slot) => (
-              <div key={slot} className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-border last:border-b-0">
-                <div className="flex items-center justify-end pr-2 text-[10px] text-muted-foreground">
-                  {formatSlot(slot)}
-                </div>
-                {days.map((day, dayIndex) => {
-                  const key = slotKey(day, slot)
-                  const isUnavailable = coverRef.current.has(key)
-                  return (
-                    <button
-                      key={key}
-                      data-slotkey={key}
-                      data-day={dayIndex}
-                      data-slot={slot}
-                      style={{ touchAction: 'none' }}
-                      onPointerDown={(e) => {
-                        e.preventDefault()
-                        const mode = coverRef.current.has(key) ? 'free' : 'block'
-                        paintRef.current = { mode }
-                        applyCell(day, slot, mode)
-                      }}
-                      title={isUnavailable ? 'Glisser pour libérer' : 'Glisser pour griser'}
-                      className={`relative m-0.5 min-h-[22px] rounded-md border transition-all ${
-                        isUnavailable
-                          ? 'border-border bg-muted/80'
-                          : 'border-gold/20 bg-gold/25 hover:bg-gold/40'
-                      }`}
-                    />
-                  )
-                })}
-              </div>
-            ))}
-          </div>
+      <WeekGrid
+        weekStart={weekStart}
+        ready={ready}
+        busy={busy}
+        className="week-paint select-none"
+        dayAction={(day, _, label) => (
+          <button
+            type="button"
+            onClick={() => toggleDay(day)}
+            aria-label={`Bloquer ou libérer toute la journée, ${formatDay(day)}`}
+            title="Toute la journée"
+            className="block w-full rounded-lg transition-colors hover:bg-gold/15"
+          >
+            {label}
+          </button>
         )}
-      </div>
-    </div>
+        renderSlot={(day, dayIndex, slot) => {
+          const key = slotKey(day, slot)
+          const blocked = coverRef.current.has(key)
+          return (
+            <button
+              key={key}
+              type="button"
+              className="slot"
+              data-state={blocked ? 'busy' : 'free'}
+              data-hour={slot % 2 === 0 || undefined}
+              data-slotkey={key}
+              data-day={dayIndex}
+              data-slot={slot}
+              aria-pressed={blocked}
+              aria-label={`${formatDay(day)}, ${formatSlot(slot)}`}
+              // A mouse paints by dragging. A finger taps, so it can still scroll the page.
+              onPointerDown={(e) => {
+                painted.current = e.pointerType === 'mouse' && e.button === 0
+                if (!painted.current) return
+                e.preventDefault()
+                const mode = blocked ? 'free' : 'block'
+                paintRef.current = { mode }
+                applyCell(day, slot, mode)
+              }}
+              onClick={(e) => {
+                if (painted.current && e.detail !== 0) return
+                toggleCell(day, slot)
+              }}
+            />
+          )
+        }}
+      />
+    </>
   )
 }

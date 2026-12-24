@@ -2,12 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Menu, X } from 'lucide-react'
 import { GlassButton } from '@/components/site/glass-button'
 import { cn } from '@/lib/utils'
 
-const links = [
+type NavLink = { href: string; label: string }
+
+const siteLinks: NavLink[] = [
   { href: '/', label: 'Accueil' },
   { href: '/methode', label: 'Méthode' },
   { href: '/tarifs', label: 'Tarifs' },
@@ -15,7 +17,15 @@ const links = [
   { href: '/reserver', label: 'Réserver' },
 ]
 
-export function Navbar() {
+export function Navbar({
+  links = siteLinks,
+  tag = 'Cours particuliers',
+  action = <GlassButton href="/connexion" className="glass-sm">Mon espace</GlassButton>,
+}: {
+  links?: NavLink[]
+  tag?: string
+  action?: ReactNode
+}) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
@@ -34,15 +44,15 @@ export function Navbar() {
           </span>
           <span className="h-4 w-px bg-gold/60" aria-hidden="true" />
           <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            Cours particuliers
+            {tag}
           </span>
         </Link>
 
         <div className="hidden items-center gap-8 md:flex">
           {links.map((link) => {
             const active =
-              link.href === '/'
-                ? pathname === '/'
+              link.href === '/' || link.href === '/admin'
+                ? pathname === link.href
                 : pathname.startsWith(link.href)
             return (
               <Link
@@ -66,7 +76,7 @@ export function Navbar() {
               </Link>
             )
           })}
-          <GlassButton href="/connexion" className="glass-sm">Mon espace</GlassButton>
+          {action}
         </div>
 
         <button
@@ -97,7 +107,7 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
-          <GlassButton href="/connexion" className="mt-2">Mon espace</GlassButton>
+          <div className="mt-3 px-3">{action}</div>
         </div>
       </div>
     </header>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { GlassButton } from '@/components/site/glass-button'
 import { uploadDocument } from '@/lib/actions'
 import { Upload, Loader2, Check } from 'lucide-react'
 
@@ -31,19 +32,15 @@ export function UploadDocButton({ studentId }: { studentId: string }) {
   }
 
   return (
-    <div className="text-right">
+    <div className="shrink-0 sm:text-right">
       <input ref={inputRef} type="file" accept=".pdf" className="hidden" onChange={handleFile} />
-      <button
-        onClick={() => inputRef.current?.click()}
-        disabled={status === 'loading'}
-        className="flex items-center gap-2 rounded-full border border-gold/40 px-4 py-2 text-xs text-gold transition-all hover:bg-gold hover:text-gold-foreground disabled:opacity-50"
-      >
-        {status === 'loading' && <Loader2 className="h-3 w-3 animate-spin" />}
-        {status === 'done' && <Check className="h-3 w-3" />}
-        {status === 'idle' && <Upload className="h-3 w-3" />}
-        {status === 'done' ? 'Envoyé' : 'Envoyer un doc'}
-      </button>
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+      <GlassButton onClick={() => inputRef.current?.click()} disabled={status === 'loading'} className="glass-sm">
+        {status === 'loading' && <Loader2 className="h-4 w-4 animate-spin" />}
+        {status === 'done' && <Check className="h-4 w-4" />}
+        {status === 'idle' && <Upload className="h-4 w-4" />}
+        {status === 'done' ? 'Envoyé' : 'Envoyer un PDF'}
+      </GlassButton>
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     </div>
   )
 }

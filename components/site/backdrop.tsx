@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, type CSSProperties } from 'react'
+import { cn } from '@/lib/utils'
 
 // Each line is set to the same width; em is its natural width in em of the title font.
 const WORDS: Record<string, { text: string; em: number }[]> = {
@@ -10,7 +11,17 @@ const WORDS: Record<string, { text: string; em: number }[]> = {
   '/tarifs': [{ text: 'TARIFS', em: 3.5 }],
   '/stage-intensif': [{ text: 'STAGE', em: 3.22 }],
   '/reserver': [{ text: 'RÉSERVER', em: 5.5 }],
+  '/connexion': [{ text: 'ESPACE', em: 3.8 }],
+  '/invitation': [{ text: 'BIENVENUE', em: 5.75 }],
+  '/admin': [{ text: 'ADMIN', em: 3.44 }],
+  '/admin/agenda': [{ text: 'AGENDA', em: 4.16 }],
+  '/admin/eleves': [{ text: 'ÉLÈVES', em: 3.76 }],
+  '/espace/agenda': [{ text: 'AGENDA', em: 4.16 }],
+  '/espace/seances': [{ text: 'SÉANCES', em: 4.5 }],
+  '/espace/documents': [{ text: 'DOCUMENTS', em: 6.5 }],
 }
+// Pages people come back to for work: the scene sits higher, so the content shows at once.
+const COMPACT = /^\/(admin|espace|connexion|invitation)/
 
 // Three planes rendered in Blender: the wall, the page word, then the table with
 // its solids. The letters stand behind the table and sink as you scroll.
@@ -58,7 +69,7 @@ export function Backdrop({ veil = false }: { veil?: boolean }) {
   ))
 
   return (
-    <div ref={root} className={veil ? 'scene scene-veil' : 'scene'} aria-hidden="true">
+    <div ref={root} className={cn('scene', veil && 'scene-veil', COMPACT.test(pathname) && 'scene-compact')} aria-hidden="true">
       {plane('back')}
       <div className="scene-word">
         <div key={pathname} className="scene-rise">{lines}</div>

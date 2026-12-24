@@ -1,6 +1,5 @@
 import { query } from '@/lib/db'
 import { requireProfile } from '@/lib/session'
-import { BookOpen } from 'lucide-react'
 
 function formatDate(date: Date) {
   return date.toLocaleDateString('fr-FR', {
@@ -21,31 +20,18 @@ export default async function SeancesPage() {
   )
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="font-serif text-3xl text-foreground">Mes séances</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Historique de vos séances passées.</p>
-
-      <section className="mt-10">
-        {!bookings.length ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card py-16 text-center">
-            <BookOpen className="h-8 w-8 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Aucune séance pour l'instant.</p>
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {bookings.map((b) => (
-              <li key={b.id} className="rounded-xl border border-border bg-card px-5 py-4">
-                <p className="text-sm font-medium text-foreground capitalize">
-                  {formatDate(b.starts_at)}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {formatTime(b.starts_at)} → {formatTime(b.ends_at)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+    <>
+      <h1 className="font-serif text-3xl text-foreground md:text-4xl">
+        {bookings.length ? 'Séances passées' : 'Aucune séance pour l’instant'}
+      </h1>
+      <ul className="mt-10 divide-y divide-gold/15">
+        {bookings.map((b) => (
+          <li key={b.id} className="flex flex-col gap-1 py-6 sm:flex-row sm:items-baseline sm:justify-between">
+            <p className="font-serif text-2xl text-foreground first-letter:uppercase">{formatDate(b.starts_at)}</p>
+            <p className="text-gold">{formatTime(b.starts_at)} à {formatTime(b.ends_at)}</p>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

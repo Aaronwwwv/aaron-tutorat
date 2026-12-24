@@ -20,6 +20,10 @@ export const metadata: Metadata = {
   description:
     'Cours particuliers de mathématiques et physique-chimie, du collège au post-bac. En présentiel ou en visio.',
   generator: 'v0.app',
+  icons: {
+    icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/icon.svg', type: 'image/svg+xml' }],
+    apple: '/apple-icon.png',
+  },
 }
 
 export const viewport: Viewport = {

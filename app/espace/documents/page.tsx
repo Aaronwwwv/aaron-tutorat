@@ -1,6 +1,7 @@
 import { query } from '@/lib/db'
 import { requireProfile } from '@/lib/session'
-import { FileText, Download } from 'lucide-react'
+import { plural } from '@/lib/utils'
+import { Download } from 'lucide-react'
 
 export default async function DocumentsPage() {
   const profile = await requireProfile()
@@ -10,43 +11,30 @@ export default async function DocumentsPage() {
   )
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="font-serif text-3xl text-foreground">Documents</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Polycopiés et exercices partagés par Aaron.</p>
-
-      <section className="mt-10">
-        {!docs.length ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card py-16 text-center">
-            <FileText className="h-8 w-8 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Aucun document pour l'instant.</p>
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {docs.map((doc) => (
-              <li key={doc.id} className="flex items-center justify-between rounded-xl border border-border bg-card px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <FileText className="h-4 w-4 shrink-0 text-gold" />
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{doc.title}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {doc.created_at.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' })}
-                    </p>
-                  </div>
-                </div>
-                <a
-                  href={`/api/documents/${doc.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 rounded-full border border-gold/40 px-4 py-1.5 text-xs text-gold transition-all hover:bg-gold hover:text-gold-foreground"
-                >
-                  <Download className="h-3 w-3" />
-                  Télécharger
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+    <>
+      <h1 className="font-serif text-3xl text-foreground md:text-4xl">
+        {docs.length ? plural(docs.length, 'document') : 'Aucun document pour l’instant'}
+      </h1>
+      <ul className="mt-10 divide-y divide-gold/15">
+        {docs.map((doc) => (
+          <li key={doc.id}>
+            <a
+              href={`/api/documents/${doc.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-center justify-between gap-6 py-6"
+            >
+              <span className="min-w-0">
+                <span className="block break-words font-serif text-2xl text-foreground transition-colors group-hover:text-gold">{doc.title}</span>
+                <span className="mt-1 block text-sm text-foreground/80">
+                  {doc.created_at.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' })}
+                </span>
+              </span>
+              <Download className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

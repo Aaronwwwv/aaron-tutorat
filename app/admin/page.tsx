@@ -1,32 +1,35 @@
-import Link from 'next/link'
-import { CalendarDays, Users } from 'lucide-react'
+import { GlassButton } from '@/components/site/glass-button'
+import { query } from '@/lib/db'
+import { requireAdminPage } from '@/lib/session'
+import { plural } from '@/lib/utils'
 
-export default function AdminHomePage() {
+export default async function AdminHomePage() {
+  await requireAdminPage()
+  const [n] = await query<{ students: number; documents: number; hours: number }>(
+    `select (select count(*)::int from profiles where role = 'student') as students,
+       (select count(*)::int from documents) as documents,
+       (select coalesce(sum(extract(epoch from ends_at - starts_at)) / 3600, 0)::float from availabilities
+        where not is_available and starts_at >= now() and starts_at < now() + interval '7 days') as hours`,
+  )
+  const rows = [
+    { title: 'Agenda', href: '/admin/agenda', fact: `${n.hours.toLocaleString('fr-FR')} h bloquées sur les 7 prochains jours` },
+    { title: 'Élèves', href: '/admin/eleves', fact: `${plural(n.students, 'élève')}, ${plural(n.documents, 'document')}` },
+  ]
+
   return (
-    <div className="max-w-4xl">
-      <h1 className="font-serif text-3xl text-foreground">Vue globale</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Agenda et élèves
-      </p>
-
-      <div className="mt-10 grid gap-4 sm:grid-cols-2">
-        <Link
-          href="/admin/agenda"
-          className="rounded-xl border border-border bg-card px-6 py-8 transition-colors hover:border-gold/40"
-        >
-          <CalendarDays className="h-6 w-6 text-gold" />
-          <p className="mt-4 font-medium text-foreground">Agenda</p>
-          <p className="mt-1 text-sm text-muted-foreground">Gère tes disponibilités de la semaine.</p>
-        </Link>
-        <Link
-          href="/admin/eleves"
-          className="rounded-xl border border-border bg-card px-6 py-8 transition-colors hover:border-gold/40"
-        >
-          <Users className="h-6 w-6 text-gold" />
-          <p className="mt-4 font-medium text-foreground">Élèves</p>
-          <p className="mt-1 text-sm text-muted-foreground">Invitations, fiches élèves et documents.</p>
-        </Link>
+    <>
+      <h1 className="sr-only">Admin</h1>
+      <div className="space-y-14 md:space-y-16">
+        {rows.map((r) => (
+          <section key={r.href} className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <h2 className="font-serif text-4xl text-foreground md:text-5xl">{r.title}</h2>
+              <p className="mt-3 text-foreground/80">{r.fact}</p>
+            </div>
+            <GlassButton href={r.href} className="self-start md:self-auto">Ouvrir</GlassButton>
+          </section>
+        ))}
       </div>
-    </div>
+    </>
   )
 }

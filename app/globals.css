@@ -209,6 +209,102 @@
   .page-start {
     padding-top: 72svh;
   }
+  .scene-compact {
+    --horizon: 35svh;
+    --s: max(100vw, 190svh);
+    --word: min(70vw, 78svh);
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .scene-compact {
+      --horizon: 31svh;
+      --s: max(100vw, 64lvh);
+      --word: 84vw;
+    }
+  }
+  /* the table fades to the page colour, so lists and forms stay readable */
+  .scene-compact .scene-floor {
+    background: linear-gradient(180deg, transparent, oklch(0.145 0.002 265 / 88%) 34svh, var(--background) 52svh);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .scene-compact .scene-dim {
+    opacity: calc(var(--dim) * 0.9);
+  }
+  .page-start-compact {
+    min-height: 100svh;
+    padding-top: 45svh;
+  }
+
+  /* Week grid: one column per day, half an hour per cell */
+  .week {
+    display: grid;
+    grid-template-columns: 2.75rem repeat(7, minmax(0, 1fr));
+    column-gap: 5px;
+    transition: opacity 0.3s ease;
+  }
+  .week[aria-busy='true'] {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .slot {
+    display: block;
+    width: 100%;
+    height: 27px;
+    border-top: 1px solid oklch(0.78 0.11 85 / 12%);
+    background: oklch(0.78 0.11 85 / 24%);
+    transition: background-color 0.25s ease;
+  }
+  .slot[data-hour] {
+    border-top-color: oklch(0.145 0.002 265 / 90%);
+  }
+  .slot[data-state='busy'] {
+    border-top-color: transparent;
+    background: repeating-linear-gradient(135deg, oklch(1 0 0 / 15%) 0 1px, transparent 1px 7px) oklch(0.17 0.003 265 / 80%);
+  }
+  .slot[data-state='short'] {
+    background: oklch(0.78 0.11 85 / 9%);
+  }
+  button.slot {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button.slot:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--foreground);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .week-paint .slot:hover {
+      background-color: oklch(0.78 0.11 85 / 50%);
+    }
+    .week-paint .slot[data-state='busy']:hover {
+      background-color: oklch(0.32 0.01 85);
+    }
+    /* a lesson is three cells: light them together */
+    .week-book button.slot:hover,
+    .week-book button.slot:hover + .slot,
+    .week-book button.slot:hover + .slot + .slot {
+      background: oklch(0.78 0.11 85 / 78%);
+      border-top-color: transparent;
+    }
+  }
+
+  .sheet {
+    margin: auto;
+    width: min(28rem, calc(100vw - 2rem));
+    padding: 2.25rem; /* more than the lens margin of the button, or it scrolls */
+    border: 1px solid oklch(0.78 0.11 85 / 22%);
+    border-radius: 1.5rem;
+    background: oklch(0.17 0.004 265);
+    color: var(--foreground);
+  }
+  .sheet[open] {
+    animation: sheet-in 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .sheet::backdrop {
+    background: oklch(0.1 0.002 265 / 72%);
+  }
 
   /* Liquid glass (glass-menu skill): clear, no blur, no border. The lens and the
      relief are built in lib/glass-lens.ts. Never add a backdrop-filter, a blend
@@ -300,6 +396,11 @@
     padding: 0 1.3rem;
     font-size: 0.875rem;
   }
+  .glass-round {
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+  }
   .glass:active {
     scale: 0.96;
   }
@@ -353,7 +454,8 @@
     box-shadow: 0 118px 0 oklch(0.12 0.002 265 / 88%);
   }
   @media (prefers-reduced-motion: reduce) {
-    .scene-rise {
+    .scene-rise,
+    .sheet[open] {
       animation: none;
     }
     .glass {
@@ -402,5 +504,11 @@
 @keyframes word-rise {
   from {
     transform: translateY(100%);
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
   }
 }
