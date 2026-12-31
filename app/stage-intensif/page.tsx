@@ -3,12 +3,12 @@ import { ArrowRight } from 'lucide-react'
 import { GlassButton } from '@/components/site/glass-button'
 import { ScrollReveal } from '@/components/scroll-reveal'
 import { CtaBand } from '@/components/site/cta'
-import { groupWeeks } from '@/lib/stages'
+import { groupDates } from '@/lib/stages'
 
 export const metadata: Metadata = {
   title: 'Stage intensif | Aaron, cours particuliers',
   description:
-    'Stage de maths et physique en groupe pendant les vacances de février 2027, 6 élèves maximum. Stages individuels aussi.',
+    'Stage de maths et physique en groupe, 6 élèves maximum. Stages individuels aussi.',
 }
 
 const solo = [
@@ -24,7 +24,7 @@ export default function StageIntensifPage() {
         <div id="groupe" className="mx-auto max-w-6xl px-5 md:px-8">
           <ScrollReveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-gold">Vacances de février 2027</p>
+              <p className="text-gold">{groupDates}</p>
               <h2 className="mt-3 font-serif text-4xl leading-tight text-foreground md:text-6xl">
                 Maths/physique,
                 <br />
@@ -41,11 +41,9 @@ export default function StageIntensifPage() {
               6 élèves maximum, 3 h par jour, polycopié fourni.
             </p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-              {groupWeeks.map((w) => (
-                <GlassButton key={w.id} href={`/reserver?stage=${w.id}`}>
-                  {w.label} <ArrowRight className="h-4 w-4" />
-                </GlassButton>
-              ))}
+              <GlassButton href="/reserver?stage=groupe">
+                Demander <ArrowRight className="h-4 w-4" />
+              </GlassButton>
             </div>
             <p className="mt-6 text-sm text-foreground/75">
               Vous recevrez le lieu et les horaires.
